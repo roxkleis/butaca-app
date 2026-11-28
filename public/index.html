@@ -67,6 +67,9 @@
     .platform-type[aria-pressed="true"]{background:var(--purple-dark);color:#fff;box-shadow:0 0 15px #7442cb45}
     .platform-type:focus-visible{outline:2px solid var(--purple-light);outline-offset:3px}
     .platform-note{margin:-14px 0 0;font-size:10px;line-height:1.55;color:var(--muted)}
+    .platform-trends .trend-rail{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;gap:14px;padding:2px 2px 12px;scrollbar-width:thin}
+    .platform-trends .trend-card{flex:0 0 150px;scroll-snap-align:start}
+    @media(max-width:560px){.platform-trends .trend-card{flex-basis:126px}}
     .platform-heading{display:flex;align-items:center;gap:9px;margin:0 0 11px}
     .platform-heading h3{font-size:16px;font-weight:650;margin:0;letter-spacing:-.2px}
     .platform-logo{width:25px;height:25px;border-radius:7px;object-fit:contain;background:#211a2b}
