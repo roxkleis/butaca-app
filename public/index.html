@@ -1,6 +1,4 @@
-<!doctype html>
-<html lang="es-AR">
-<head>
+<!DOCTYPE html><html lang="es-AR"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070e">
@@ -47,12 +45,34 @@
     .trend-section{width:100%}
     .trend-heading{font-size:17px;font-weight:650;letter-spacing:-.25px;margin:0 0 13px}
     .trend-rail{display:grid;grid-template-columns:repeat(5,minmax(0,150px));justify-content:space-between;gap:14px}
-    .trend-card{min-width:0;padding:0;border:0;background:transparent;color:var(--text);text-align:left;border-radius:11px;overflow:hidden}
+    .trend-card{display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:transparent;color:var(--text);text-align:left;border-radius:11px;overflow:hidden}
     .trend-card:focus-visible{outline:2px solid var(--purple-light);outline-offset:4px}
     .trend-card:hover .trend-poster{transform:translateY(-3px);box-shadow:0 10px 26px #0009,0 0 0 1px #a56bff80}
     .trend-poster{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:9px;background:#1a1423;box-shadow:0 6px 18px #0006;transition:transform .18s,box-shadow .18s}
     .trend-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:8px;font-size:12px;font-weight:600;line-height:1.35}
+    .trend-ratings{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:5px;min-height:13px;color:#ddd2e8;font-size:10px;font-weight:600;font-variant-numeric:tabular-nums}
+    .trend-rating{display:inline-flex;align-items:center;gap:3px;line-height:1.15;white-space:nowrap}
+    .trend-rating + .trend-rating{padding-left:4px;border-left:1px solid #483b53}
+    .trend-rating img{width:11px;height:11px;object-fit:contain;flex:none}
+    .trend-rating-missing{color:var(--muted)}
     .trend-message{grid-column:1/-1;color:var(--muted);font-size:12px;padding:18px 2px}
+
+    /* Rankings de popularidad por plataforma; conservan los carruseles originales. */
+    .platform-trends{display:flex;flex-direction:column;gap:23px;padding-top:7px;border-top:1px solid #282031}
+    .platform-intro{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .platform-intro h2{font-size:18px;font-weight:650;letter-spacing:-.3px;margin:0}
+    .platform-region{font-size:11px;color:var(--muted)}
+    .platform-filter{display:inline-flex;align-self:flex-start;gap:3px;padding:3px;border:1px solid #48345f;border-radius:999px;background:#100d15}
+    .platform-type{border:0;border-radius:999px;background:transparent;color:#c6b8d8;font-size:12px;font-weight:650;padding:8px 18px;transition:background .18s}
+    .platform-type[aria-pressed="true"]{background:var(--purple-dark);color:#fff;box-shadow:0 0 15px #7442cb45}
+    .platform-type:focus-visible{outline:2px solid var(--purple-light);outline-offset:3px}
+    .platform-note{margin:-14px 0 0;font-size:10px;line-height:1.55;color:var(--muted)}
+    .platform-heading{display:flex;align-items:center;gap:9px;margin:0 0 11px}
+    .platform-heading h3{font-size:16px;font-weight:650;margin:0;letter-spacing:-.2px}
+    .platform-logo{width:25px;height:25px;border-radius:7px;object-fit:contain;background:#211a2b}
+    .platform-logo[hidden]{display:none}
+    @media(max-width:560px){.platform-trends{gap:21px}.platform-intro h2{font-size:16px}.platform-heading h3{font-size:15px}.platform-note{margin-top:-12px}}
+
     .results{width:min(100%,680px);margin:0 auto 24px;display:block}
     .results.visible{display:block}
     .hidden{display:none!important}
@@ -83,6 +103,10 @@
     .score-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:19px}
     .series .score-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .score{min-height:69px;padding:11px 12px;border:1px solid #30273d;border-radius:11px;background:#17131d}
+    a.score{color:inherit;text-decoration:none}
+    a.score:hover,a.score:focus-visible{border-color:var(--purple-light);background:#20182b}
+    a.score:focus-visible{outline:2px solid var(--purple-light);outline-offset:2px}
+    .score-external{margin-left:auto;font-size:12px;color:var(--purple-light)}
     .score-label{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.8px;text-transform:uppercase;color:#a69bad;font-weight:700}
     .rating-logo{width:17px;height:17px;object-fit:contain;flex:0 0 auto}
     .score-value{font-size:19px;font-weight:650;margin-top:7px}
@@ -166,9 +190,9 @@
           <button class="media-option" id="mode-tv" type="button" aria-pressed="false">Series</button>
         </div>
         <form class="search-form" id="search-form" role="search">
-          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.1 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"></circle><path d="m16 16 4.1 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
           <input class="search-input" id="query" type="search" placeholder="Buscar una película" aria-label="Buscar una película" autocomplete="off">
-          <button class="search-submit" type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="search-submit" type="submit" aria-label="Buscar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg></button>
         </form>
       </div>
       <section class="home-trends" id="home-trends" aria-label="Tendencias actuales">
@@ -180,21 +204,35 @@
           <h2 class="trend-heading" id="trending-series-title">Series en tendencia en streaming</h2>
           <div class="trend-rail" id="trending-series" aria-label="Series en tendencia en streaming"><span class="trend-message">Cargando series…</span></div>
         </section>
+
+        <section class="platform-trends" id="platform-trends" aria-label="Más populares en streaming por plataforma">
+          <div class="platform-intro"><h2>Más populares por plataforma</h2><span class="platform-region">Argentina</span></div>
+          <div class="platform-filter" role="group" aria-label="Tipo de contenido por plataforma">
+            <button class="platform-type" data-platform-type="movie" type="button" aria-pressed="true">Películas</button>
+            <button class="platform-type" data-platform-type="tv" type="button" aria-pressed="false">Series</button>
+          </div>
+          <p class="platform-note">Popularidad de TMDB para contenido disponible por suscripción en Argentina; no son rankings oficiales de visualizaciones.</p>
+          <section class="trend-section" data-platform-section="netflix" aria-label="Top 10 Netflix"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Netflix</h3></div><div class="trend-rail" aria-label="Más populares de Netflix"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="disney" aria-label="Top 10 Disney Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Disney+</h3></div><div class="trend-rail" aria-label="Más populares de Disney+"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="max" aria-label="Top 10 HBO Max"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · HBO Max</h3></div><div class="trend-rail" aria-label="Más populares de HBO Max"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="prime" aria-label="Top 10 Prime Video"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Prime Video</h3></div><div class="trend-rail" aria-label="Más populares de Prime Video"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="paramount" aria-label="Top 10 Paramount Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Paramount+</h3></div><div class="trend-rail" aria-label="Más populares de Paramount+"><span class="trend-message">Deslizá para explorar...</span></div></section>
+        </section>
       </section>
       <button class="install" id="install-btn" type="button"><span class="install-icon">＋</span>Instalar aplicación</button>
     </section>
-    <section class="results" id="results" aria-live="polite" hidden>
+    <section class="results" id="results" aria-live="polite" hidden="">
       <div id="search-results"></div>
       <div id="movie-detail"></div>
     </section>
-    <div class="tmdb-attribution" id="tmdb-attribution" hidden>
+    <div class="tmdb-attribution" id="tmdb-attribution" hidden="">
       <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" aria-label="The Movie Database"><img src="https://www.themoviedb.org/assets/2/v4/logos/v2/blue_short-8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c.svg" alt="TMDB"></a>
       <span>This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
     </div>
-    <div class="status" id="status" role="status" hidden></div>
+    <div class="status" id="status" role="status" hidden=""></div>
     <footer class="site-footer">For support, contact <a href="https://www.instagram.com/richardspulgar/" target="_blank" rel="noopener noreferrer">@richardspulgar</a></footer>
   </main>
-  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="toast" id="toast" role="status" hidden=""></div>
   <script>
     (function(){
       "use strict";
@@ -276,22 +314,158 @@
         }
        }
 
-       function renderTrending(type,data){
+       async function renderTrending(type,data){
          var rail=document.getElementById(type==="tv"?"trending-series":"trending-movies");
          var items=(data.results||[]).filter(function(title){return title.poster_path&&(type==="tv"?title.name:title.title)}).slice(0,5);
          rail.textContent="";
          if(!items.length){var empty=document.createElement("span");empty.className="trend-message";empty.textContent="No hay tendencias disponibles ahora.";rail.appendChild(empty);return}
-         items.forEach(function(title){
+         var scoreRows=items.map(function(title){
            var titleText=type==="tv"?title.name:title.title;
            var card=document.createElement("button");card.type="button";card.className="trend-card";card.setAttribute("aria-label","Ver "+titleText);
            var image=document.createElement("img");image.className="trend-poster";image.src=poster(title.poster_path);image.alt="";image.loading="lazy";image.decoding="async";
            var name=document.createElement("span");name.className="trend-title";name.textContent=titleText;
-           card.append(image,name);
+           var scores=document.createElement("span");scores.className="trend-ratings";scores.id="trend-scores-"+type+"-"+title.id;
+           card.setAttribute("aria-describedby",scores.id);
+           card.append(image,name,scores);
            card.addEventListener("click",function(){setMediaType(type);query.value=titleText;loadTitle(title,type,true)});
            rail.appendChild(card);
+           return scores;
+         });
+         var params=new URLSearchParams({type:type,ids:items.map(title=>title.id).join(",")});
+         var response=await api("/api/trending-ratings?"+params).catch(()=>null);
+         var byId=new Map((response?.results||[]).map(row=>[String(row.id),row]));
+         scoreRows.forEach(function(row,index){renderTrendScores(row,type,byId.get(String(items[index].id)))});
+       }
+       function renderTrendScores(row,type,data){
+         var scores=ratingSources(data,{});
+         var sources=[["IMDb","imdb",scores.imdb]];
+         if(type==="movie")sources.push(["Letterboxd","letterboxd",scores.letterboxd]);
+         sources.push(["Rotten Tomatoes (crítica)","rottentomatoes",scores.critic?percentLabel(scores.critic):""]);
+         sources.forEach(function([label,icon,value]){
+           var score=document.createElement("span");score.className="trend-rating"+(value?"":" trend-rating-missing");
+           score.title=label+" · "+(value||"Sin puntuación disponible");
+           var logo=document.createElement("img");logo.src="/assets/ratings/"+icon+".svg";logo.alt=label;logo.width=11;logo.height=11;
+           score.append(logo,document.createTextNode(" "+(value||"—")));
+           row.appendChild(score);
          });
        }
-       async function loadHomeTrends(){
+ 
+      var platformMode="movie";
+      var platformCache=new Map();
+      var platformRequests=new Map();
+      var visiblePlatforms=new Set();
+      var platformSections=[].slice.call(document.querySelectorAll("[data-platform-section]"));
+
+      function platformMessage(rail,message){
+        rail.textContent="";
+        var span=document.createElement("span");
+        span.className="trend-message";
+        span.textContent=message;
+        rail.appendChild(span);
+      }
+
+      async function renderPlatformTrending(section,type,data){
+        if(platformMode!==type)return;
+        var rail=section.querySelector(".trend-rail");
+        var logo=section.querySelector("[data-platform-logo]");
+        if(data.logo_path&&/^\/[a-zA-Z0-9/_\-.]+$/.test(data.logo_path)){
+          logo.src="https://image.tmdb.org/t/p/w92"+data.logo_path;
+          logo.hidden=false;
+        }
+        var items=(data.results||[]).filter(function(item){return (type==="tv"?item.name:item.title)}).slice(0,10);
+        rail.textContent="";
+        if(!items.length){platformMessage(rail,"Sin títulos disponibles en Argentina por ahora.");return}
+        var rows=items.map(function(item,index){
+          var titleText=type==="tv"?item.name:item.title;
+          var card=document.createElement("button");
+          card.type="button";
+          card.className="trend-card";
+          card.setAttribute("aria-label","Ver "+titleText);
+          var image=document.createElement("img");
+          image.className="trend-poster";
+          if(item.poster_path)image.src=poster(item.poster_path);
+          image.alt="";
+          image.loading="lazy";
+          image.decoding="async";
+          var name=document.createElement("span");
+          name.className="trend-title";
+          name.textContent=titleText;
+          var scores=document.createElement("span");
+          scores.className="trend-ratings";
+          scores.id="platform-scores-"+section.dataset.platformSection+"-"+type+"-"+item.id;
+          card.setAttribute("aria-describedby",scores.id);
+          card.append(image,name,scores);
+          card.addEventListener("click",function(){setMediaType(type);query.value=titleText;loadTitle(item,type,true)});
+          rail.appendChild(card);
+          return scores;
+        });
+        var batches=[items.slice(0,5),items.slice(5,10)].filter(function(group){return group.length});
+        var ratings=await Promise.allSettled(batches.map(function(group){
+          var params=new URLSearchParams({type:type,ids:group.map(function(item){return item.id}).join(",")});
+          return api("/api/trending-ratings?"+params.toString());
+        }));
+        if(platformMode!==type)return;
+        var byId=new Map();
+        ratings.forEach(function(result){
+          if(result.status!=="fulfilled")return;
+          (result.value.results||[]).forEach(function(item){byId.set(String(item.id),item)});
+        });
+        rows.forEach(function(row,index){renderTrendScores(row,type,byId.get(String(items[index].id)))});
+      }
+
+      async function loadPlatformSection(section){
+        var type=platformMode;
+        var slug=section.dataset.platformSection;
+        var key=slug+":"+type;
+        var rail=section.querySelector(".trend-rail");
+        platformMessage(rail,"Cargando "+(type==="movie"?"películas":"series")+"…");
+        try{
+          var data=platformCache.get(key);
+          if(!data){
+            var request=platformRequests.get(key);
+            if(!request){
+              request=api("/api/platform-trending?provider="+encodeURIComponent(slug)+"&type="+type);
+              platformRequests.set(key,request);
+            }
+            try{data=await request;platformCache.set(key,data)}
+            finally{platformRequests.delete(key)}
+          }
+          await renderPlatformTrending(section,type,data);
+        }catch(error){
+          if(platformMode===type)platformMessage(rail,"No se pudieron cargar ahora.");
+        }
+      }
+
+      function initPlatformTrends(){
+        var buttons=[].slice.call(document.querySelectorAll("[data-platform-type]"));
+        buttons.forEach(function(button){button.addEventListener("click",function(){
+          var next=button.dataset.platformType;
+          if(next===platformMode)return;
+          platformMode=next;
+          buttons.forEach(function(item){item.setAttribute("aria-pressed",String(item.dataset.platformType===next))});
+          platformSections.forEach(function(section){
+            platformMessage(section.querySelector(".trend-rail"),"Cargando "+(next==="movie"?"películas":"series")+"…");
+            if(visiblePlatforms.has(section))loadPlatformSection(section);
+          });
+        })});
+        if(!("IntersectionObserver" in window)){
+          platformSections.forEach(function(section){visiblePlatforms.add(section);loadPlatformSection(section)});
+          return;
+        }
+        var observer=new IntersectionObserver(function(entries){
+          entries.forEach(function(entry){
+            if(entry.isIntersecting){
+              visiblePlatforms.add(entry.target);
+              loadPlatformSection(entry.target);
+            }else{
+              visiblePlatforms.delete(entry.target);
+            }
+          });
+        },{rootMargin:"300px 0px"});
+        platformSections.forEach(function(section){observer.observe(section)});
+      }
+
+      async function loadHomeTrends(){
          var responses=await Promise.allSettled([api("/api/trending?type=movie"),api("/api/trending?type=tv")]);
          responses.forEach(function(response,index){
            var type=index===0?"movie":"tv";
@@ -309,7 +483,32 @@
 
       function getRating(ratings,match){return ratings.find(function(item){return match((item.source||"").toLowerCase())})||null}
       function ratingValue(item){if(!item)return "";var value=item.value!=null?item.value:item.score;if(value==null||String(value).toLowerCase()==="n/a")return "";return String(value)}
-      function scoreCard(label,value,suffix,logo){return "<div class=\"score\"><div class=\"score-label\"><img class=\"rating-logo\" src=\"/assets/ratings/"+logo+".svg\" alt=\"\" width=\"17\" height=\"17\">"+label+"</div><div class=\"score-value\">"+(value?esc(value)+"<small>"+suffix+"</small>":"—")+"</div></div>"}
+      function sourceCard(label,logo,body,href){
+        var open=href?'<a class="score" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" title="Abrir ficha en una pestaña nueva">':'<div class="score">';
+        var heading='<div class="score-label"><img class="rating-logo" src="/assets/ratings/'+logo+'.svg" alt="" width="17" height="17">'+label+(href?'<span class="score-external" aria-hidden="true">↗</span>':'')+'</div>';
+        return open+heading+body+(href?'</a>':'</div>');
+      }
+      function scoreCard(label,value,suffix,logo,href){
+        return sourceCard(label,logo,'<div class="score-value">'+(value?esc(value)+"<small>"+suffix+"</small>":"—")+'</div>',href);
+      }
+      function ratingSources(mdb,info){
+        var ratings=Array.isArray(mdb?.ratings)?mdb.ratings:[];
+        var imdbId=[info.imdb_id,info.external_ids?.imdb_id].find(id=>/^tt[0-9]{7,12}$/.test(id));
+        return {
+          imdb:ratingValue(getRating(ratings,source=>source==="imdb")),
+          letterboxd:ratingValue(getRating(ratings,source=>source==="letterboxd")),
+          critic:ratingValue(getRating(ratings,source=>source==="tomatoes")),
+          audience:ratingValue(getRating(ratings,source=>source==="popcorn")),
+          imdbUrl:imdbId?"https://www.imdb.com/title/"+imdbId+"/":mdb?.links?.imdb,
+          letterboxdUrl:mdb?.links?.letterboxd,
+          rottenUrl:mdb?.links?.rottentomatoes
+        };
+      }
+      function percentLabel(value){return value?value+(value.endsWith("%")?"":"%"):"—"}
+      function tomatoesCard(scores){
+        var body='<div class="rt-values"><span class="critic">Crítica '+esc(percentLabel(scores.critic))+'</span><span class="audience">Audiencia '+esc(percentLabel(scores.audience))+'</span></div>';
+        return sourceCard("Rotten Tomatoes","rottentomatoes",body,scores.rottenUrl);
+      }
       function showAwards(awards,movieId){
         var parts=[],oscars=Number(awards&&awards.oscars)||0,globes=Number(awards&&awards.golden_globes)||0;
         if(oscars>0)parts.push(oscars+" "+(oscars===1?"Oscar":"Oscars"));
@@ -334,22 +533,17 @@
           if(movie.original_title)ratingParams.set("original_title",movie.original_title);
           if(movie.title)ratingParams.set("title",movie.title);
           var ratingUrl="/api/ratings/"+movie.id+(ratingParams.toString()?"?"+ratingParams.toString():"");
-          var records=await Promise.all([api("/api/movie/"+movie.id),api("/api/watch/"+movie.id),api(ratingUrl)]);
+          var records=await Promise.all([api("/api/movie/"+movie.id),api("/api/watch/"+movie.id),api(ratingUrl).catch(()=>null)]);
           var info=records[0],watch=records[1],mdb=records[2],region=watch.results&&watch.results.AR;
-          var ratings=mdb&&mdb.ratings||[];
-          var imdb=getRating(ratings,function(s){return s.indexOf("imdb")!==-1});
-          var letterboxd=getRating(ratings,function(s){return s.indexOf("letterboxd")!==-1});
-          var tomatoesCritic=getRating(ratings,function(s){return s.indexOf("tomato")!==-1&&s.indexOf("audience")===-1&&s.indexOf("popcorn")===-1});
-          var tomatoesAudience=getRating(ratings,function(s){return s.indexOf("audience")!==-1||s.indexOf("popcorn")!==-1});
-          var rtCritic=ratingValue(tomatoesCritic),rtAudience=ratingValue(tomatoesAudience);
+          var scores=ratingSources(mdb,info);
           var directorNames=(info.credits&&info.credits.crew||[]).filter(function(person){return person.job==="Director"&&person.name}).map(function(person){return person.name}).filter(function(name,index,names){return names.indexOf(name)===index}).slice(0,3);
           var protagonistNames=(info.credits&&info.credits.cast||[]).filter(function(person){return person.name}).map(function(person){return person.name}).filter(function(name,index,names){return names.indexOf(name)===index}).slice(0,2);
           var genre=(info.genres||[]).slice(0,2).map(function(g){return esc(g.name)}).join(" · ");
           var year=(info.release_date||"").slice(0,4);
           var posterHtml=info.poster_path?"<img class=\"movie-poster\" src=\""+esc(poster(info.poster_path))+"\" alt=\"Póster de "+esc(info.title)+"\" loading=\"eager\">":"<div class=\"movie-poster poster-placeholder\" role=\"img\" aria-label=\"Póster no disponible\">🎬</div>";
           var markup="<article class=\"detail\" data-movie-id=\""+esc(movie.id)+"\"><div class=\"detail-top\"><div class=\"movie-heading\">"+posterHtml+"<div class=\"movie-heading-copy\"><h2 class=\"detail-title\">"+esc(info.title)+"</h2><div class=\"detail-meta\">"+esc(year)+(info.runtime?" · "+info.runtime+" min":"")+(genre?" · "+genre:"")+"</div>"+(directorNames.length?"<div class=\"detail-director\">Dirección: "+esc(directorNames.join(", "))+"</div>":"")+(protagonistNames.length?"<div class=\"detail-cast\">Protagonistas: "+esc(protagonistNames.join(", "))+"</div>":"")+"</div></div><button class=\"back\" type=\"button\" id=\"back-results\">"+(detailFromHome?"← Inicio":"← Resultados")+"</button></div>";
-          markup+="<div class=\"score-grid\">"+scoreCard("IMDb",ratingValue(imdb)," / 10","imdb")+scoreCard("Letterboxd",ratingValue(letterboxd)," / 5","letterboxd");
-          markup+="<div class=\"score\"><div class=\"score-label\"><img class=\"rating-logo\" src=\"/assets/ratings/rottentomatoes.svg\" alt=\"\" width=\"17\" height=\"17\">Rotten Tomatoes</div><div class=\"rt-values\"><span class=\"critic\">Crítica "+(rtCritic?esc(rtCritic)+(rtCritic.indexOf("%")<0?"%":""):"—")+"</span><span class=\"audience\">Audiencia "+(rtAudience?esc(rtAudience)+(rtAudience.indexOf("%")<0?"%":""):"—")+"</span></div></div>";
+          markup+="<div class=\"score-grid\">"+scoreCard("IMDb",scores.imdb," / 10","imdb",scores.imdbUrl)+scoreCard("Letterboxd",scores.letterboxd," / 5","letterboxd",scores.letterboxdUrl);
+          markup+=tomatoesCard(scores);
           markup+="</div>";
           markup+="<div class=\"availability\"><h3 class=\"availability-title\">Dónde verla en Argentina</h3><div class=\"offer-list\">"+providersHtml("Streaming",region&&region.flatrate)+providersHtml("Gratis / con anuncios",[...(region&&region.free||[]),...(region&&region.ads||[])])+providersHtml("Alquiler / compra",[...(region&&region.rent||[]),...(region&&region.buy||[])])+"</div>";
           if(!region||!((region.flatrate||[]).length||(region.free||[]).length||(region.ads||[]).length||(region.rent||[]).length||(region.buy||[]).length))markup+="<div class=\"detail-meta\">Sin datos disponibles por ahora.</div>";
@@ -416,6 +610,7 @@
           seasons = [...new Set(catalog.seasons.filter(number => Number.isInteger(number) && number > 0))].sort((a,b) => a-b);
           if(catalog.provider === "dataset") section.querySelector(".episode-credit-dataset").hidden = false;
           if(catalog.provider === "omdb") section.querySelector(".episode-credit-omdb").hidden = false;
+          if(catalog.provider === "agregarr") section.querySelector(".episode-credit-agregarr").hidden = false;
         }catch(error){
           if(container.isConnected) note("No se pudieron consultar las puntuaciones de IMDb. Volvé a abrir la ficha para reintentar.");
           return;
@@ -480,11 +675,7 @@
             api("/api/ratings/"+series.id+"?"+ratingParams.toString()).catch(()=>null)
           ]);
           var info=records[0],watch=records[1],mdb=records[2],region=watch?.results?.AR;
-          var ratings=mdb&&mdb.ratings||[];
-          var imdb=getRating(ratings,function(source){return source.indexOf("imdb")!==-1});
-          var tomatoesCritic=getRating(ratings,function(source){return source.indexOf("tomato")!==-1&&source.indexOf("audience")===-1&&source.indexOf("popcorn")===-1});
-          var tomatoesAudience=getRating(ratings,function(source){return source.indexOf("audience")!==-1||source.indexOf("popcorn")!==-1});
-          var rtCritic=ratingValue(tomatoesCritic),rtAudience=ratingValue(tomatoesAudience);
+          var scores=ratingSources(mdb,info);
           var creators=(info.created_by||[]).map(function(person){return person.name}).filter(Boolean).slice(0,3);
           var protagonistNames=(info.credits&&info.credits.cast||[]).filter(function(person){return person.name}).map(function(person){return person.name}).filter(function(name,index,names){return names.indexOf(name)===index}).slice(0,2);
           var genre=(info.genres||[]).slice(0,2).map(function(item){return item.name}).join(" · ");
@@ -493,8 +684,7 @@
           var posterHtml=info.poster_path?"<img class=\"movie-poster\" src=\""+esc(poster(info.poster_path))+"\" alt=\"Póster de "+esc(info.name)+"\" loading=\"eager\">":"<div class=\"movie-poster poster-placeholder\" role=\"img\" aria-label=\"Póster no disponible\">🎬</div>";
           var meta=[years,info.number_of_seasons?(info.number_of_seasons+" "+(info.number_of_seasons===1?"temporada":"temporadas")):"",info.number_of_episodes?(info.number_of_episodes+" "+(info.number_of_episodes===1?"episodio":"episodios")):"",genre].filter(Boolean).join(" · ");
           var markup="<article class=\"detail series\" data-series-id=\""+esc(series.id)+"\"><div class=\"detail-top\"><div class=\"movie-heading\">"+posterHtml+"<div class=\"movie-heading-copy\"><h2 class=\"detail-title\">"+esc(info.name||series.name)+"</h2><div class=\"detail-meta\">"+esc(meta)+"</div>"+(creators.length?"<div class=\"detail-director\">Creada por: "+esc(creators.join(", "))+"</div>":"")+(protagonistNames.length?"<div class=\"detail-cast\">Protagonistas: "+esc(protagonistNames.join(", "))+"</div>":"")+"</div></div><button class=\"back\" type=\"button\" id=\"back-results\">"+(detailFromHome?"← Inicio":"← Resultados")+"</button></div>";
-          markup+="<div class=\"score-grid\">"+scoreCard("IMDb",ratingValue(imdb)," / 10","imdb");
-          markup+="<div class=\"score\"><div class=\"score-label\"><img class=\"rating-logo\" src=\"/assets/ratings/rottentomatoes.svg\" alt=\"\" width=\"17\" height=\"17\">Rotten Tomatoes</div><div class=\"rt-values\"><span class=\"critic\">Crítica "+(rtCritic?esc(rtCritic)+(rtCritic.indexOf("%")<0?"%":""):"—")+"</span><span class=\"audience\">Audiencia "+(rtAudience?esc(rtAudience)+(rtAudience.indexOf("%")<0?"%":""):"—")+"</span></div></div></div>";
+          markup+="<div class=\"score-grid\">"+scoreCard("IMDb",scores.imdb," / 10","imdb",scores.imdbUrl)+tomatoesCard(scores)+"</div>";
           markup+="<div class=\"availability\"><h3 class=\"availability-title\">Dónde verla en Argentina</h3><div class=\"offer-list\">"+providersHtml("Streaming",region&&region.flatrate)+providersHtml("Gratis / con anuncios",[...(region&&region.free||[]),...(region&&region.ads||[])])+providersHtml("Alquiler / compra",[...(region&&region.rent||[]),...(region&&region.buy||[])])+"</div>";
           if(!region||!((region.flatrate||[]).length||(region.free||[]).length||(region.ads||[]).length||(region.rent||[]).length||(region.buy||[]).length))markup+="<div class=\"detail-meta\">Sin datos disponibles por ahora.</div>";
           if(region&&region.link)markup+="<a class=\"justwatch\" href=\""+esc(region.link)+"\" target=\"_blank\" rel=\"noreferrer\">Ver opciones en JustWatch ↗</a>";
@@ -513,6 +703,7 @@
             "<a href=\"https://www.imdb.com/\" target=\"_blank\" rel=\"noreferrer\">IMDb</a>. Used with permission.</p>" +
             "<p class=\"episode-footnote episode-credit-omdb\" hidden>Datos de <a href=\"https://www.omdbapi.com/\" target=\"_blank\" rel=\"noreferrer\">OMDb</a> " +
             "con licencia <a href=\"https://creativecommons.org/licenses/by-nc/4.0/\" target=\"_blank\" rel=\"noreferrer\">CC BY-NC 4.0</a>.</p>" +
+            "<p class=\"episode-footnote episode-credit-agregarr\" hidden>Puntuaciones de IMDb mediante <a href=\"https://agregarr.org/docs/imdb-ratings/\" target=\"_blank\" rel=\"noreferrer\">Agregarr</a>. Episodios de OMDb.</p>" +
             "</section></article>";
           clearStatus();detail.innerHTML=markup;
           document.getElementById("back-results").addEventListener("click",returnFromDetail);
@@ -534,8 +725,10 @@
         else showToast("Abrí el menú del navegador y elegí “Instalar aplicación” o “Añadir a pantalla de inicio”.");
       });
       if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});
+      initPlatformTrends();
       loadHomeTrends();
     })();
   </script>
-</body>
-</html>
+
+
+</body></html>
