@@ -1,4 +1,86 @@
-const LEGACY_DEPLOYMENT = "https://b96bba2f.butaca-personal.pages.dev";
+const LEGACY_DEPLOYMENT = "https://4139e6e9.butaca-personal.pages.dev";
+
+const PLATFORM_TREND_TTL = 43200;
+const STREAMING_PLATFORMS = Object.freeze({
+  netflix: { label: "Netflix", names: ["netflix"] },
+  disney: { label: "Disney+", names: ["disney plus", "disney+"] },
+  max: { label: "HBO Max", names: ["hbo max", "max"] },
+  prime: { label: "Prime Video", names: ["amazon prime video", "prime video"] },
+  paramount: { label: "Paramount+", names: ["paramount plus", "paramount plus premium", "paramount plus essential", "paramount+"] },
+});
+
+async function tmdbRequest(path, token) {
+  const response = await fetch("https://api.themoviedb.org/3" + path, {
+    headers: { Authorization: "Bearer " + String(token).replace(/^Bearer\s+/i, "").trim(), Accept: "application/json" },
+    signal: AbortSignal.timeout(9000),
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error("TMDB no está disponible.");
+  return response.json();
+}
+
+async function platformTrending(request, url, env, context) {
+  if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
+  const type = url.searchParams.get("type");
+  const slug = url.searchParams.get("provider");
+  if (!["movie", "tv"].includes(type) || !Object.hasOwn(STREAMING_PLATFORMS, slug || "")) {
+    return json({ error: "Plataforma o tipo de contenido inválido." }, 400);
+  }
+  if (!env.TMDB_READ_TOKEN) return json({ error: "La consulta de plataformas no está configurada." }, 503);
+
+  const cache = globalThis.caches?.default;
+  const cacheKey = new Request(url.origin + "/api/platform-trending?provider=" + slug + "&type=" + type);
+  const cached = await cache?.match(cacheKey).catch(() => undefined);
+  if (cached) return cached;
+
+  try {
+    const platform = STREAMING_PLATFORMS[slug];
+    const available = await tmdbRequest("/watch/providers/" + type + "?watch_region=AR&language=es-AR", env.TMDB_READ_TOKEN);
+    const matches = (available.results || []).filter(item =>
+      platform.names.includes(String(item.provider_name || "").trim().toLowerCase()));
+    const ids = [...new Set(matches.map(item => item.provider_id).filter(Number.isSafeInteger))];
+    let results = [];
+    if (ids.length) {
+      const params = new URLSearchParams({
+        language: "es-AR",
+        watch_region: "AR",
+        with_watch_providers: ids.join("|"),
+        with_watch_monetization_types: "flatrate",
+        sort_by: "popularity.desc",
+        page: "1",
+      });
+      const discovered = await tmdbRequest("/discover/" + type + "?" + params, env.TMDB_READ_TOKEN);
+      results = (discovered.results || [])
+        .filter(item => Number.isSafeInteger(item.id) && (type === "tv" ? item.name : item.title))
+        .slice(0, 10)
+        .map(item => ({
+          id: item.id,
+          title: item.title || "",
+          name: item.name || "",
+          poster_path: item.poster_path || null,
+          original_title: item.original_title || "",
+          original_name: item.original_name || "",
+          release_date: item.release_date || "",
+          first_air_date: item.first_air_date || "",
+          vote_average: item.vote_average,
+        }));
+    }
+    const response = json({
+      provider: slug,
+      provider_name: platform.label,
+      logo_path: matches.find(item => item.logo_path)?.logo_path || null,
+      type,
+      region: "AR",
+      basis: "tmdb_popularity",
+      results,
+    }, 200, "public, max-age=0, s-maxage=" + PLATFORM_TREND_TTL);
+    if (cache && context?.waitUntil) context.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+    return response;
+  } catch {
+    return json({ error: "No se pudo consultar la popularidad de la plataforma." }, 502);
+  }
+}
+
 const IMDB_PATH = "/api/episode-ratings";
 const IMDB_ROUTE = /^\/api\/episode-ratings\/(tt[0-9]{7,12})(?:\/([1-9][0-9]{0,3}))?$/;
 const IMDB_ID = /^tt[0-9]{7,12}$/;
@@ -99,7 +181,8 @@ async function episodeRatings(request, url, env, context) {
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
-    if (url.pathname === IMDB_PATH || url.pathname.startsWith(IMDB_PATH + "/")) {
+    if (url.pathname === "/api/platform-trending") return platformTrending(request, url, env, context);
+    if (!env.TMDB_READ_TOKEN && (url.pathname === IMDB_PATH || url.pathname.startsWith(IMDB_PATH + "/"))) {
       return episodeRatings(request, url, env, context);
     }
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
