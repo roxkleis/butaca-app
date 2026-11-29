@@ -74,11 +74,11 @@
     .platform-retry:focus-visible{outline:2px solid var(--purple-light);outline-offset:2px}
     .platform-trends .trend-card{flex:0 0 150px;scroll-snap-align:start}
     @media(max-width:560px){.platform-trends .trend-card{flex-basis:126px}}
-    .platform-heading{display:flex;align-items:center;gap:9px;margin:0 0 11px}
+    .platform-heading{display:flex;align-items:center;gap:.45em;margin:0 0 11px;font-size:16px}
     .platform-heading h3{font-size:16px;font-weight:650;margin:0;letter-spacing:-.2px}
-    .platform-logo{width:25px;height:25px;border-radius:7px;object-fit:contain;background:#211a2b}
+    .platform-logo{height:1em;width:1em;border-radius:.19em;object-fit:contain;flex:none}
     .platform-logo[hidden]{display:none}
-    @media(max-width:560px){.platform-trends{gap:21px}.platform-intro h2{font-size:16px}.platform-heading h3{font-size:15px}.platform-note{margin-top:-12px}}
+    @media(max-width:560px){.platform-trends{gap:21px}.platform-intro h2{font-size:16px}.platform-heading,.platform-heading h3{font-size:15px}.platform-note{margin-top:-12px}}
 
     .results{width:min(100%,680px);margin:0 auto 24px;display:block}
     .results.visible{display:block}
@@ -219,13 +219,13 @@
             <button class="platform-type" data-platform-type="tv" type="button" aria-pressed="false">Series</button>
           </div>
           <p class="platform-note">Películas y series populares disponibles por suscripción en Argentina. Netflix, Disney+, HBO Max, Prime Video y Paramount+ muestran opciones de Argentina. Viki e iQIYI muestran populares de sus catálogos internacionales.</p>
-          <section class="trend-section" data-platform-section="netflix" aria-label="Top 10 Netflix"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Netflix</h3></div><div class="trend-rail" aria-label="Más populares de Netflix"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="disney" aria-label="Top 10 Disney Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Disney+</h3></div><div class="trend-rail" aria-label="Más populares de Disney+"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="max" aria-label="Top 10 HBO Max"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · HBO Max</h3></div><div class="trend-rail" aria-label="Más populares de HBO Max"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="prime" aria-label="Top 10 Prime Video"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Prime Video</h3></div><div class="trend-rail" aria-label="Más populares de Prime Video"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="paramount" aria-label="Top 10 Paramount Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Paramount+</h3></div><div class="trend-rail" aria-label="Más populares de Paramount+"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="viki" aria-label="Populares en Rakuten Viki"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Populares en Rakuten Viki</h3></div><div class="trend-rail" aria-label="Más populares de Rakuten Viki"><span class="trend-message">Deslizá para explorar...</span></div></section>
-          <section class="trend-section" data-platform-section="iqiyi" aria-label="Populares en iQIYI"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Populares en iQIYI</h3></div><div class="trend-rail" aria-label="Más populares de iQIYI"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="netflix" aria-label="Top 10 Netflix"><div class="platform-heading"><h3>Top 10 · Netflix</h3><img class="platform-logo" src="/assets/platforms/netflix.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de Netflix"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="disney" aria-label="Top 10 Disney Plus"><div class="platform-heading"><h3>Top 10 · Disney+</h3><img class="platform-logo" src="/assets/platforms/disney.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de Disney+"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="max" aria-label="Top 10 HBO Max"><div class="platform-heading"><h3>Top 10 · HBO Max</h3><img class="platform-logo" src="/assets/platforms/max.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de HBO Max"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="prime" aria-label="Top 10 Prime Video"><div class="platform-heading"><h3>Top 10 · Prime Video</h3><img class="platform-logo" src="/assets/platforms/prime.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de Prime Video"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="paramount" aria-label="Top 10 Paramount Plus"><div class="platform-heading"><h3>Top 10 · Paramount+</h3><img class="platform-logo" src="/assets/platforms/paramount.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de Paramount+"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="viki" aria-label="Populares en Rakuten Viki"><div class="platform-heading"><h3>Populares en Rakuten Viki</h3><img class="platform-logo" src="/assets/platforms/viki.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de Rakuten Viki"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="iqiyi" aria-label="Populares en iQIYI"><div class="platform-heading"><h3>Populares en iQIYI</h3><img class="platform-logo" src="/assets/platforms/iqiyi.jpg" alt=""></div><div class="trend-rail" aria-label="Más populares de iQIYI"><span class="trend-message">Deslizá para explorar...</span></div></section>
         </section>
       </section>
       <button class="install" id="install-btn" type="button"><span class="install-icon">＋</span>Instalar aplicación</button>
@@ -413,11 +413,6 @@
         var rail=section.querySelector(".trend-rail");
         var international=data.source_scope==="international";
         section.querySelector("h3").textContent=(international?"Populares en ":"Top 10 · ")+({netflix:"Netflix",disney:"Disney+",max:"HBO Max",prime:"Prime Video",paramount:"Paramount+",viki:"Rakuten Viki",iqiyi:"iQIYI"})[section.dataset.platformSection]+(data.snapshot?" · "+data.as_of:"");
-        var logo=section.querySelector("[data-platform-logo]");
-        if(data.logo_path&&/^\/[a-zA-Z0-9/_\-.]+$/.test(data.logo_path)){
-          logo.src="https://image.tmdb.org/t/p/w92"+data.logo_path;
-          logo.hidden=false;
-        }
         var items=(data.results||[]).filter(function(item){return (type==="tv"?item.name:item.title)}).slice(0,10);
         rail.classList.remove("platform-unavailable");
         rail.textContent="";
