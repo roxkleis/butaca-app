@@ -68,6 +68,10 @@
     .platform-type:focus-visible{outline:2px solid var(--purple-light);outline-offset:3px}
     .platform-note{margin:-14px 0 0;font-size:10px;line-height:1.55;color:var(--muted)}
     .platform-trends .trend-rail{display:flex;overflow-x:auto;overscroll-behavior-inline:contain;scroll-snap-type:x mandatory;gap:14px;padding:2px 2px 12px;scrollbar-width:thin}
+    .platform-trends .trend-rail.platform-unavailable{min-height:0;align-items:center;flex-wrap:wrap;padding:9px 12px;border:1px solid #342747;border-radius:9px;background:#17121f}
+    .platform-unavailable .trend-message{padding:0;font-size:12px}
+    .platform-retry{border:1px solid #53406b;border-radius:999px;padding:5px 11px;background:#261b36;color:#e8dcf6;cursor:pointer}
+    .platform-retry:focus-visible{outline:2px solid var(--purple-light);outline-offset:2px}
     .platform-trends .trend-card{flex:0 0 150px;scroll-snap-align:start}
     @media(max-width:560px){.platform-trends .trend-card{flex-basis:126px}}
     .platform-heading{display:flex;align-items:center;gap:9px;margin:0 0 11px}
@@ -359,12 +363,21 @@
       var visiblePlatforms=new Set();
       var platformSections=[].slice.call(document.querySelectorAll("[data-platform-section]"));
 
-      function platformMessage(rail,message){
+      function platformMessage(rail,message,retry){
+        rail.classList.toggle("platform-unavailable",Boolean(retry));
         rail.textContent="";
         var span=document.createElement("span");
         span.className="trend-message";
         span.textContent=message;
         rail.appendChild(span);
+        if(retry){
+          var button=document.createElement("button");
+          button.type="button";
+          button.className="platform-retry";
+          button.textContent="Reintentar";
+          button.onclick=retry;
+          rail.appendChild(button);
+        }
       }
 
       async function renderPlatformTrending(section,type,data){
@@ -435,7 +448,7 @@
           }
           await renderPlatformTrending(section,type,data);
         }catch(error){
-          if(platformMode===type)platformMessage(rail,"No se pudieron cargar ahora.");
+          if(platformMode===type)platformMessage(rail,"No pudimos cargar esta lista.",function(){loadPlatformSection(section)});
         }
       }
 

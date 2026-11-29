@@ -10,12 +10,21 @@ const STREAMING_PLATFORMS = Object.freeze({
 });
 
 async function tmdbRequest(path, token) {
-  const response = await fetch("https://api.themoviedb.org/3" + path, {
-    headers: { Authorization: "Bearer " + String(token).replace(/^Bearer\s+/i, "").trim(), Accept: "application/json" },
+  const credential = String(token).trim().replace(/^Bearer\s+/i, "");
+  const url = "https://api.themoviedb.org/3" + path;
+  const headers = { Accept: "application/json" };
+  const usingApiKey = /^[a-f0-9]{32}$/i.test(credential);
+  if (!usingApiKey) headers.Authorization = "Bearer " + credential;
+  const response = await fetch(usingApiKey ? url + "&api_key=" + credential : url, {
+    headers,
     signal: AbortSignal.timeout(9000),
     redirect: "error",
   });
-  if (!response.ok) throw new Error("TMDB no está disponible.");
+  if (!response.ok) {
+    const error = new Error("TMDB no está disponible.");
+    error.status = response.status;
+    throw error;
+  }
   return response.json();
 }
 
@@ -76,7 +85,13 @@ async function platformTrending(request, url, env, context) {
     }, 200, "public, max-age=0, s-maxage=" + PLATFORM_TREND_TTL);
     if (cache && context?.waitUntil) context.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
     return response;
-  } catch {
+  } catch (error) {
+    if (error.status === 401 || error.status === 403) {
+      return json({ error: "TMDB rechazó la credencial configurada." }, 502);
+    }
+    if (error.status === 429) {
+      return json({ error: "TMDB alcanzó el límite de consultas." }, 503);
+    }
     return json({ error: "No se pudo consultar la popularidad de la plataforma." }, 502);
   }
 }
