@@ -64,7 +64,7 @@ test("distingue una temporada ausente de un error del proveedor", async t => {
 test("las consultas existentes conservan su ruta y parámetros", async t => {
   const endpoint = "/api/search?q=VisionQuest&type=tv";
   t.mock.method(globalThis, "fetch", async request => {
-    assert.equal(request, "https://b96bba2f.butaca-personal.pages.dev" + endpoint);
+    assert.equal(request, "https://4139e6e9.butaca-personal.pages.dev" + endpoint);
     return Response.json({ results: [{ id: 213375 }] });
   });
   const response = await worker.fetch(new Request("https://butaca.example" + endpoint), env);

@@ -1,4 +1,4 @@
-const CACHE = "butaca-static-v7";
+const CACHE = "butaca-static-v8";
 const SHELL = ["/", "/manifest.webmanifest", "/assets/butaca-logo.jpg", "/assets/ratings/imdb.svg", "/assets/ratings/letterboxd.svg", "/assets/ratings/rottentomatoes.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
