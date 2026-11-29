@@ -39,6 +39,54 @@ async function justWatchRanking(slug, type) {
   return { provider: slug, type, region: "AR", basis: "justwatch_popularity", results, as_of: new Date().toISOString().slice(0, 10) };
 }
 
+const SOURCE_URLS = {
+  viki: "https://www.viki.com/v2/api/categories?page=1&per_page=20&direction=desc&licensed=true&sort=views_recent&with_paging=true",
+  iqiyiMovie: "https://www.iq.com/wiki/es_mx/ranking?channel=1&sort=11",
+  iqiyiSeries: "https://www.iq.com/top10?lang=en_us",
+};
+
+function globalRankingSource(provider, type) {
+  if (provider === "viki") return SOURCE_URLS.viki + "&type=" + (type === "movie" ? "film" : "series");
+  return type === "movie" ? SOURCE_URLS.iqiyiMovie : SOURCE_URLS.iqiyiSeries;
+}
+
+function parseGlobalRanking(provider, type, content) {
+  let titles;
+  if (provider === "viki") {
+    titles = JSON.parse(content).data?.response?.map(({ options }) => ({
+      title: options?.ui?.thumbnail?.text,
+      poster: options?.ui?.thumbnail?.images?.["2:3"],
+      url: options?.data?.path,
+    }));
+  } else if (type === "movie") {
+    const structured = [...content.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs)];
+    const collection = structured.map((entry) => JSON.parse(entry[1])).find((entry) => entry.mainEntity?.itemListElement);
+    titles = collection?.mainEntity.itemListElement.map(({ item }) => ({
+      title: item.name, poster: item.image, url: item.url, year: item.datePublished,
+    }));
+  } else {
+    const payload = content.match(/<script[^>]+id="__NEXT_DATA__"[^>]*>(.*?)<\/script>/s);
+    const state = JSON.parse(payload?.[1] || "{}").props?.initialState;
+    titles = state?.top10?.top10List?.map(({ epg }) => ({
+      title: epg.name,
+      poster: epg.verticalCleanImage?.imageUrl || epg.posterPic,
+      url: epg.albumLocSuffix && "https://www.iq.com/album/" + epg.albumLocSuffix,
+      year: String(epg.publishTime || "").slice(0, 4),
+    }));
+  }
+
+  const results = (titles || []).filter(({ title, poster, url }) => title && poster && url)
+    .slice(0, 10).map(({ title, poster, url, year }) => ({
+      [type === "movie" ? "title" : "name"]: title,
+      poster_url: poster.replace(/^http:/, "https:"),
+      source_url: url,
+      year,
+    }));
+  if (!results.length) throw new Error("Ranking vacío");
+  return { provider, type, basis: provider + "_popularity", source_scope: "international",
+    results, as_of: new Date().toISOString().slice(0, 10) };
+}
+
 async function tmdbRequest(path, token) {
   const credential = String(token).trim().replace(/^Bearer\s+/i, "");
   const url = "https://api.themoviedb.org/3" + path;
@@ -62,7 +110,8 @@ async function platformTrending(request, url, env, context) {
   if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
   const type = url.searchParams.get("type");
   const slug = url.searchParams.get("provider");
-  if (!["movie", "tv"].includes(type) || !Object.hasOwn(STREAMING_PLATFORMS, slug || "")) {
+  const international = slug === "viki" || slug === "iqiyi";
+  if (!["movie", "tv"].includes(type) || (!international && !Object.hasOwn(STREAMING_PLATFORMS, slug || ""))) {
     return json({ error: "Plataforma o tipo de contenido inválido." }, 400);
   }
 
@@ -71,6 +120,19 @@ async function platformTrending(request, url, env, context) {
   const cacheKey = new Request(url.origin + "/api/platform-trending?provider=" + slug + "&type=" + type);
   const cached = await cache?.match(cacheKey).catch(() => undefined);
   if (cached) return cached;
+
+  if (international) {
+    try {
+      const upstream = await fetch(globalRankingSource(slug, type), { signal: AbortSignal.timeout(12000) });
+      if (!upstream.ok) throw new Error("Ranking no disponible");
+      const response = json(parseGlobalRanking(slug, type, await upstream.text()), 200,
+        "public, max-age=0, s-maxage=" + PLATFORM_TREND_TTL);
+      if (cache && context?.waitUntil) context.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+      return response;
+    } catch {
+      return json({ error: "Ranking temporalmente no disponible." }, 502);
+    }
+  }
 
   try {
     if (!env.TMDB_READ_TOKEN) throw new Error("Sin configuración");

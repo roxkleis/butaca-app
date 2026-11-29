@@ -218,12 +218,14 @@
             <button class="platform-type" data-platform-type="movie" type="button" aria-pressed="true">Películas</button>
             <button class="platform-type" data-platform-type="tv" type="button" aria-pressed="false">Series</button>
           </div>
-          <p class="platform-note">Películas y series populares disponibles por suscripción en Argentina. Fuentes: TMDB y JustWatch.</p>
+          <p class="platform-note">Películas y series populares disponibles por suscripción en Argentina. Netflix, Disney+, HBO Max, Prime Video y Paramount+ muestran opciones de Argentina. Viki e iQIYI muestran populares de sus catálogos internacionales.</p>
           <section class="trend-section" data-platform-section="netflix" aria-label="Top 10 Netflix"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Netflix</h3></div><div class="trend-rail" aria-label="Más populares de Netflix"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="disney" aria-label="Top 10 Disney Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Disney+</h3></div><div class="trend-rail" aria-label="Más populares de Disney+"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="max" aria-label="Top 10 HBO Max"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · HBO Max</h3></div><div class="trend-rail" aria-label="Más populares de HBO Max"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="prime" aria-label="Top 10 Prime Video"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Prime Video</h3></div><div class="trend-rail" aria-label="Más populares de Prime Video"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="paramount" aria-label="Top 10 Paramount Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Paramount+</h3></div><div class="trend-rail" aria-label="Más populares de Paramount+"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="viki" aria-label="Populares en Rakuten Viki"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Populares en Rakuten Viki</h3></div><div class="trend-rail" aria-label="Más populares de Rakuten Viki"><span class="trend-message">Deslizá para explorar...</span></div></section>
+          <section class="trend-section" data-platform-section="iqiyi" aria-label="Populares en iQIYI"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Populares en iQIYI</h3></div><div class="trend-rail" aria-label="Más populares de iQIYI"><span class="trend-message">Deslizá para explorar...</span></div></section>
         </section>
       </section>
       <button class="install" id="install-btn" type="button"><span class="install-icon">＋</span>Instalar aplicación</button>
@@ -380,16 +382,44 @@
         }
       }
 
+      function platformTitleKey(title){
+        return title.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
+      }
+
+      async function openInternationalTitle(item,type,titleText){
+        var justWatchUrl="https://www.justwatch.com/ar/buscar?q="+encodeURIComponent(titleText);
+        detailFromHome=true;
+        homeTrends.hidden=true;
+        results.hidden=false;
+        detail.innerHTML="<article class=\"detail\"><div class=\"detail-top\"><h2 class=\"detail-title\">"+esc(titleText)+"</h2><button class=\"back\" type=\"button\" id=\"back-results\">← Inicio</button></div><div class=\"availability\"><h3 class=\"availability-title\">Dónde verla en Argentina</h3><a class=\"justwatch\" href=\""+esc(justWatchUrl)+"\" target=\"_blank\" rel=\"noreferrer\">Buscar en JustWatch Argentina ↗</a></div></article>";
+        var back=document.getElementById("back-results");
+        back.addEventListener("click",returnFromDetail);
+        results.scrollIntoView();
+        try{
+          var data=await api("/api/search?q="+encodeURIComponent(titleText)+"&type="+type);
+          var key=platformTitleKey(titleText);
+          var matches=(data.results||[]).filter(function(candidate){
+            var names=type==="tv"?[candidate.name,candidate.original_name]:[candidate.title,candidate.original_title];
+            var release=type==="tv"?candidate.first_air_date:candidate.release_date;
+            return names.some(function(name){return name&&platformTitleKey(name)===key})
+              &&(!item.year||!release||release.slice(0,4)===item.year);
+          });
+          if(back.isConnected&&matches.length===1)loadTitle(matches[0],type,true);
+        }catch(error){}
+      }
+
       async function renderPlatformTrending(section,type,data){
         if(platformMode!==type)return;
         var rail=section.querySelector(".trend-rail");
-        section.querySelector("h3").textContent="Top 10 · "+({netflix:"Netflix",disney:"Disney+",max:"HBO Max",prime:"Prime Video",paramount:"Paramount+"})[section.dataset.platformSection]+(data.snapshot?" · "+data.as_of:"");
+        var international=data.source_scope==="international";
+        section.querySelector("h3").textContent=(international?"Populares en ":"Top 10 · ")+({netflix:"Netflix",disney:"Disney+",max:"HBO Max",prime:"Prime Video",paramount:"Paramount+",viki:"Rakuten Viki",iqiyi:"iQIYI"})[section.dataset.platformSection]+(data.snapshot?" · "+data.as_of:"");
         var logo=section.querySelector("[data-platform-logo]");
         if(data.logo_path&&/^\/[a-zA-Z0-9/_\-.]+$/.test(data.logo_path)){
           logo.src="https://image.tmdb.org/t/p/w92"+data.logo_path;
           logo.hidden=false;
         }
         var items=(data.results||[]).filter(function(item){return (type==="tv"?item.name:item.title)}).slice(0,10);
+        rail.classList.remove("platform-unavailable");
         rail.textContent="";
         if(!items.length){platformMessage(rail,"Sin títulos disponibles en Argentina por ahora.");return}
         var rows=items.map(function(item,index){
@@ -400,7 +430,7 @@
           card.setAttribute("aria-label","Ver "+titleText);
           var image=document.createElement("img");
           image.className="trend-poster";
-          if(item.poster_url && item.poster_url.startsWith("https://images.justwatch.com/poster/"))image.src=item.poster_url;
+          if(item.poster_url && /^https:\/\/(?:images\.justwatch\.com|[\w.-]+\.vikiplatform\.com|[\w.-]+\.iqiyipic\.com)\//i.test(item.poster_url))image.src=item.poster_url;
           else if(item.poster_path)image.src=poster(item.poster_path);
           image.alt="";
           image.loading="lazy";
@@ -410,13 +440,14 @@
           name.textContent=titleText;
           var scores=document.createElement("span");
           scores.className="trend-ratings";
-          scores.id="platform-scores-"+section.dataset.platformSection+"-"+type+"-"+item.id;
+          scores.id="platform-scores-"+section.dataset.platformSection+"-"+type+"-"+index;
           card.setAttribute("aria-describedby",scores.id);
           card.append(image,name,scores);
-          card.addEventListener("click",function(){setMediaType(type);query.value=titleText;loadTitle(item,type,true)});
+          card.addEventListener("click",function(){setMediaType(type);query.value=titleText;if(international)openInternationalTitle(item,type,titleText);else loadTitle(item,type,true)});
           rail.appendChild(card);
           return scores;
         });
+        if(international)return;
         var batches=[items.slice(0,5),items.slice(5,10)].filter(function(group){return group.length});
         var ratings=await Promise.allSettled(batches.map(function(group){
           var params=new URLSearchParams({type:type,ids:group.map(function(item){return item.id}).join(",")});
