@@ -218,7 +218,7 @@
             <button class="platform-type" data-platform-type="movie" type="button" aria-pressed="true">Películas</button>
             <button class="platform-type" data-platform-type="tv" type="button" aria-pressed="false">Series</button>
           </div>
-          <p class="platform-note">Popularidad de TMDB para contenido disponible por suscripción en Argentina; no son rankings oficiales de visualizaciones.</p>
+          <p class="platform-note">Películas y series populares disponibles por suscripción en Argentina. Fuentes: TMDB y JustWatch.</p>
           <section class="trend-section" data-platform-section="netflix" aria-label="Top 10 Netflix"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Netflix</h3></div><div class="trend-rail" aria-label="Más populares de Netflix"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="disney" aria-label="Top 10 Disney Plus"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · Disney+</h3></div><div class="trend-rail" aria-label="Más populares de Disney+"><span class="trend-message">Deslizá para explorar...</span></div></section>
           <section class="trend-section" data-platform-section="max" aria-label="Top 10 HBO Max"><div class="platform-heading"><img class="platform-logo" data-platform-logo alt="" hidden><h3>Top 10 · HBO Max</h3></div><div class="trend-rail" aria-label="Más populares de HBO Max"><span class="trend-message">Deslizá para explorar...</span></div></section>
@@ -383,6 +383,7 @@
       async function renderPlatformTrending(section,type,data){
         if(platformMode!==type)return;
         var rail=section.querySelector(".trend-rail");
+        section.querySelector("h3").textContent="Top 10 · "+({netflix:"Netflix",disney:"Disney+",max:"HBO Max",prime:"Prime Video",paramount:"Paramount+"})[section.dataset.platformSection]+(data.snapshot?" · "+data.as_of:"");
         var logo=section.querySelector("[data-platform-logo]");
         if(data.logo_path&&/^\/[a-zA-Z0-9/_\-.]+$/.test(data.logo_path)){
           logo.src="https://image.tmdb.org/t/p/w92"+data.logo_path;
@@ -399,7 +400,8 @@
           card.setAttribute("aria-label","Ver "+titleText);
           var image=document.createElement("img");
           image.className="trend-poster";
-          if(item.poster_path)image.src=poster(item.poster_path);
+          if(item.poster_url && item.poster_url.startsWith("https://images.justwatch.com/poster/"))image.src=item.poster_url;
+          else if(item.poster_path)image.src=poster(item.poster_path);
           image.alt="";
           image.loading="lazy";
           image.decoding="async";
@@ -441,6 +443,10 @@
             var request=platformRequests.get(key);
             if(!request){
               request=api("/api/platform-trending?provider="+encodeURIComponent(slug)+"&type="+type);
+              request=request.catch(async function(){
+                var snapshot=await api("/platform-snapshots/"+slug+"-"+type+".json");
+                return Object.assign({},snapshot,{snapshot:true});
+              });
               platformRequests.set(key,request);
             }
             try{data=await request;platformCache.set(key,data)}

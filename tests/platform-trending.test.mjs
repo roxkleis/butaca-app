@@ -65,13 +65,21 @@ test("Paramount+ combina variantes de suscripción sin mezclar otros canales", a
   } finally { globalThis.fetch = original; }
 });
 
-test("rechaza filtros no permitidos y no expone secretos", async () => {
+test("rechaza filtros no permitidos y no expone secretos", async t => {
   for (const query of ["provider=no-existe&type=movie", "provider=netflix&type=invalid"]) {
     const response = await worker.fetch(new Request(endpoint + "?" + query), env, ctx);
     assert.equal(response.status, 400);
   }
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    assert.equal(url, "https://apis.justwatch.com/graphql");
+    assert.equal(init.headers.Authorization, undefined);
+    return Response.json({ data: { popularTitles: { edges: [{ node: { content: {
+      title: "Ejemplo", externalIds: { tmdbId: "42" }, posterUrl: "/poster/1/{profile}/ejemplo.{format}"
+    } } }] } } });
+  });
   const missing = await worker.fetch(new Request(endpoint + "?provider=netflix&type=movie"), {}, ctx);
-  assert.equal(missing.status, 503);
+  assert.equal(missing.status, 200);
+  assert.equal((await missing.json()).results[0].id, 42);
   const method = await worker.fetch(new Request(endpoint + "?provider=netflix&type=movie", { method: "POST" }), env, ctx);
   assert.equal(method.status, 405);
 });

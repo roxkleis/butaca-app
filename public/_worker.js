@@ -9,6 +9,36 @@ const STREAMING_PLATFORMS = Object.freeze({
   paramount: { label: "Paramount+", names: ["paramount plus", "paramount plus premium", "paramount plus essential", "paramount+"] },
 });
 
+const justWatchPackages = { netflix: "nfx", disney: "dnp", max: "mxx", prime: "prv", paramount: "pmp" };
+
+async function justWatchRanking(slug, type) {
+  const movie = type === "movie";
+  const objectType = movie ? "MOVIE" : "SHOW";
+  const nodeType = movie ? "Movie" : "Show";
+  const query = `{ popularTitles(country: AR, first: 16, sortBy: POPULAR,
+    filter: {packages: ["${justWatchPackages[slug]}"], objectTypes: [${objectType}], monetizationTypes: [FLATRATE]}) {
+    edges { node { ... on ${nodeType} { content(country: AR, language: es) { title posterUrl externalIds { tmdbId } } } } }
+  } }`;
+  const response = await fetch("https://apis.justwatch.com/graphql", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ query }), signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("JustWatch no disponible");
+  const payload = await response.json();
+  const results = [];
+  for (const edge of payload.data?.popularTitles?.edges || []) {
+    const content = edge.node?.content;
+    const id = Number(content?.externalIds?.tmdbId);
+    if (!Number.isSafeInteger(id) || id <= 0 || !content.title || !content.posterUrl?.startsWith("/poster/")) continue;
+    const path = content.posterUrl.replace("{profile}", "s332").replace("{format}", "jpg");
+    results.push({ id, [movie ? "title" : "name"]: content.title, poster_url: "https://images.justwatch.com" + path });
+    if (results.length === 10) break;
+  }
+  if (!results.length) throw new Error("Ranking vacío");
+  return { provider: slug, type, region: "AR", basis: "justwatch_popularity", results, as_of: new Date().toISOString().slice(0, 10) };
+}
+
 async function tmdbRequest(path, token) {
   const credential = String(token).trim().replace(/^Bearer\s+/i, "");
   const url = "https://api.themoviedb.org/3" + path;
@@ -35,7 +65,7 @@ async function platformTrending(request, url, env, context) {
   if (!["movie", "tv"].includes(type) || !Object.hasOwn(STREAMING_PLATFORMS, slug || "")) {
     return json({ error: "Plataforma o tipo de contenido inválido." }, 400);
   }
-  if (!env.TMDB_READ_TOKEN) return json({ error: "La consulta de plataformas no está configurada." }, 503);
+
 
   const cache = globalThis.caches?.default;
   const cacheKey = new Request(url.origin + "/api/platform-trending?provider=" + slug + "&type=" + type);
@@ -43,6 +73,7 @@ async function platformTrending(request, url, env, context) {
   if (cached) return cached;
 
   try {
+    if (!env.TMDB_READ_TOKEN) throw new Error("Sin configuración");
     const platform = STREAMING_PLATFORMS[slug];
     const available = await tmdbRequest("/watch/providers/" + type + "?watch_region=AR&language=es-AR", env.TMDB_READ_TOKEN);
     const matches = (available.results || []).filter(item =>
@@ -74,6 +105,7 @@ async function platformTrending(request, url, env, context) {
           vote_average: item.vote_average,
         }));
     }
+    if (!results.length) throw new Error("Ranking vacío");
     const response = json({
       provider: slug,
       provider_name: platform.label,
@@ -86,13 +118,14 @@ async function platformTrending(request, url, env, context) {
     if (cache && context?.waitUntil) context.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
     return response;
   } catch (error) {
-    if (error.status === 401 || error.status === 403) {
-      return json({ error: "TMDB rechazó la credencial configurada." }, 502);
+    try {
+      const ranking = await justWatchRanking(slug, type);
+      const response = json(ranking, 200, "public, max-age=0, s-maxage=" + PLATFORM_TREND_TTL);
+      if (cache && context?.waitUntil) context.waitUntil(cache.put(cacheKey, response.clone()).catch(() => {}));
+      return response;
+    } catch {
+      return json({ error: "Ranking temporalmente no disponible." }, 502);
     }
-    if (error.status === 429) {
-      return json({ error: "TMDB alcanzó el límite de consultas." }, 503);
-    }
-    return json({ error: "No se pudo consultar la popularidad de la plataforma." }, 502);
   }
 }
 
