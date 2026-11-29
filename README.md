@@ -1,5 +1,13 @@
 # Butaca · Guía de mantenimiento
 
+## Rakuten Viki e iQIYI
+
+Los dos carruseles comparten el selector Películas / Series. Viki usa el orden de vistas recientes que expone su catálogo público. La respuesta puede variar por región. iQIYI usa el ranking internacional de películas y el Top 10 global semanal de dramas chinos. El Worker actualiza los datos con caché de 12 horas. Los cuatro archivos de respaldo están en `public/platform-snapshots/`.
+
+Al abrir una tarjeta, Butaca busca una coincidencia única por título y año cuando está disponible. La ficha habitual muestra la disponibilidad según JustWatch Argentina. Si la coincidencia no es inequívoca, la ficha ofrece una búsqueda directa del título en JustWatch Argentina.
+
+[Commit de la integración](https://github.com/roxkleis/butaca-app/commit/d2c05db8ad641c36d7de208810ba5250bd0402fe)
+
 ## Versión publicada el 28 de noviembre de 2026
 
 La portada conserva los dos carruseles generales y agrega cinco por servicio para Argentina. Un selector alterna películas y series. Cada fila muestra hasta diez títulos disponibles por suscripción, con portada, acceso a la ficha y puntuaciones cuando están disponibles. El orden refleja la popularidad según la fuente consultada.
