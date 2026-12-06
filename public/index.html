@@ -207,6 +207,10 @@
           <h2 class="trend-heading" id="trending-movies-title">Películas en tendencia en streaming</h2>
           <div class="trend-rail" id="trending-movies" aria-label="Películas en tendencia en streaming"><span class="trend-message">Cargando películas…</span></div>
         </section>
+        <section class="trend-section" aria-labelledby="cinema-now-title">
+          <h2 class="trend-heading" id="cinema-now-title">Ahora en cines de Argentina</h2>
+          <div class="trend-rail" id="cinema-now" aria-labelledby="cinema-now-title"><span class="trend-message">Cargando cartelera…</span></div>
+        </section>
         <section class="trend-section" aria-labelledby="trending-series-title">
           <h2 class="trend-heading" id="trending-series-title">Series en tendencia en streaming</h2>
           <div class="trend-rail" id="trending-series" aria-label="Series en tendencia en streaming"><span class="trend-message">Cargando series…</span></div>
@@ -323,26 +327,30 @@
         }
        }
 
-       async function renderTrending(type,data){
-         var rail=document.getElementById(type==="tv"?"trending-series":"trending-movies");
-         var items=(data.results||[]).filter(function(title){return title.poster_path&&(type==="tv"?title.name:title.title)}).slice(0,5);
+       async function renderTrending(type,data,railId=(type==="tv"?"trending-series":"trending-movies"),limit=5){
+         var rail=document.getElementById(railId);
+         var items=(data.results||[]).filter(function(title){return title.poster_path&&(type==="tv"?title.name:title.title)}).slice(0,limit);
+         rail.classList.remove("platform-unavailable");
          rail.textContent="";
-         if(!items.length){var empty=document.createElement("span");empty.className="trend-message";empty.textContent="No hay tendencias disponibles ahora.";rail.appendChild(empty);return}
+         if(!items.length){var empty=document.createElement("span");empty.className="trend-message";empty.textContent=railId==="cinema-now"?"No hay funciones registradas para hoy.":"No hay tendencias disponibles ahora.";rail.appendChild(empty);return}
          var scoreRows=items.map(function(title){
            var titleText=type==="tv"?title.name:title.title;
            var card=document.createElement("button");card.type="button";card.className="trend-card";card.setAttribute("aria-label","Ver "+titleText);
            var image=document.createElement("img");image.className="trend-poster";image.src=poster(title.poster_path);image.alt="";image.loading="lazy";image.decoding="async";
            var name=document.createElement("span");name.className="trend-title";name.textContent=titleText;
-           var scores=document.createElement("span");scores.className="trend-ratings";scores.id="trend-scores-"+type+"-"+title.id;
+           var scores=document.createElement("span");scores.className="trend-ratings";scores.id=railId+"-scores-"+title.id;
            card.setAttribute("aria-describedby",scores.id);
            card.append(image,name,scores);
            card.addEventListener("click",function(){setMediaType(type);query.value=titleText;loadTitle(title,type,true)});
            rail.appendChild(card);
            return scores;
          });
-         var params=new URLSearchParams({type:type,ids:items.map(title=>title.id).join(",")});
-         var response=await api("/api/trending-ratings?"+params).catch(()=>null);
-         var byId=new Map((response?.results||[]).map(row=>[String(row.id),row]));
+         var groups=[items.slice(0,5),items.slice(5)].filter(group=>group.length);
+         var ratings=await Promise.all(groups.map(function(group){
+           var params=new URLSearchParams({type:type,ids:group.map(title=>title.id).join(",")});
+           return api("/api/trending-ratings?"+params).catch(()=>null);
+         }));
+         var byId=new Map(ratings.flatMap(response=>response?.results||[]).map(row=>[String(row.id),row]));
          scoreRows.forEach(function(row,index){renderTrendScores(row,type,byId.get(String(items[index].id)))});
        }
        function renderTrendScores(row,type,data){
@@ -511,6 +519,14 @@
           });
         },{rootMargin:"300px 0px"});
         platformSections.forEach(function(section){observer.observe(section)});
+      }
+
+      async function loadCinemaNow(){
+        try{
+          await renderTrending("movie",await api("/api/cinema-now"),"cinema-now",10);
+        }catch(error){
+          platformMessage(document.getElementById("cinema-now"),"No pudimos actualizar la cartelera.",loadCinemaNow);
+        }
       }
 
       async function loadHomeTrends(){
@@ -775,6 +791,7 @@
       if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){})});
       initPlatformTrends();
       loadHomeTrends();
+      loadCinemaNow();
     })();
   </script>
 

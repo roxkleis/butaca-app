@@ -288,9 +288,108 @@ async function episodeRatings(request, url, env, context) {
   }
 }
 
+const CINEMA_LISTINGS = "https://encartel.com.ar/";
+const CINEMA_RANKING = "https://m.cinesargentinos.com.ar/cartelera/";
+const CINEMA_CACHE_SECONDS = 1800;
+const argentinaDate = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Argentina/Buenos_Aires" });
+
+function cinemaTitleKey(title) {
+  return String(title || "").replace(/&amp;/g, "&")
+    .replace(/\s*\((?:versión extendida|nuevo)\)/gi, "")
+    .normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+}
+
+async function cinemaSource(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!response.ok) throw new Error("Fuente de cartelera no disponible");
+  return response.text();
+}
+
+function cinemaMovies(html) {
+  // EnCartel serializa la programación por fecha en la página pública.
+  const chunks = [...html.matchAll(/self\.__next_f\.push\(\[1,("(?:[^"\\]|\\.)*")\]\)/g)];
+  const data = chunks.map((chunk) => JSON.parse(chunk[1])).join("");
+  const start = data.indexOf('"movies":[');
+  if (start === -1) throw new Error("Estructura de cartelera desconocida");
+  const arrayStart = start + '"movies":'.length;
+  const tokens = data.slice(arrayStart).matchAll(/"(?:[^"\\]|\\.)*"|\[|\]/g);
+  let depth = 0;
+  for (const { 0: token, index } of tokens) {
+    if (token === "[") depth++;
+    if (token === "]" && --depth === 0) {
+      return JSON.parse(data.slice(arrayStart, arrayStart + index + 1));
+    }
+  }
+  throw new Error("Cartelera incompleta");
+}
+
+async function identifyCinemaMovie(listing) {
+  const query = new URLSearchParams({ type: "movie", q: listing.title });
+  const response = await fetch(LEGACY_DEPLOYMENT + "/api/search?" + query, {
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!response.ok) return null;
+  const search = await response.json();
+  if (search.did_you_mean) return null;
+  const candidates = (search.results || []).filter((movie) =>
+    Number.isSafeInteger(movie.id) && movie.poster_path && movie.title);
+  const key = cinemaTitleKey(listing.title);
+  const exact = candidates.filter((movie) => [movie.title, movie.original_title]
+    .some((name) => cinemaTitleKey(name) === key));
+  const release = Date.parse(listing.releaseDate);
+  const recent = (exact.length ? exact : candidates).filter((movie) =>
+    Math.abs(Date.parse(movie.release_date) - release) <= 366 * 86400000);
+
+  const comparable = exact.length > 1 || candidates.length === 1;
+  const movie = exact.length === 1 ? exact[0] : comparable && recent.length === 1 ? recent[0] : null;
+  return movie ? { id: movie.id, title: listing.title, original_title: movie.original_title,
+    poster_path: movie.poster_path } : null;
+}
+
+async function cinemaNow(request, url, context) {
+  if (request.method !== "GET") return new Response(null, { status: 405, headers: { Allow: "GET" } });
+  const date = argentinaDate.format(new Date());
+  const key = new Request(url.origin + url.pathname + "?date=" + date);
+  const cache = globalThis.caches?.default;
+  const cached = await cache?.match(key).catch(() => undefined);
+  if (cached) return cached;
+
+  try {
+    const [html, ranking] = await Promise.all([
+      cinemaSource(CINEMA_LISTINGS),
+      cinemaSource(CINEMA_RANKING).catch(() => ""),
+    ]);
+    const top = ranking.split("Películas más vistas de la semana")[1] || "";
+    const positions = new Map([...top.matchAll(/<h3 class="movie-item__title">([^<]+)<\/h3>/g)]
+      .map((match, index) => [cinemaTitleKey(match[1]), index]));
+    const scheduled = cinemaMovies(html).filter((movie) =>
+      movie.title && (!movie.releaseDate || movie.releaseDate <= date) && movie.availability?.[date]?.length);
+    scheduled.sort((a, b) => (positions.get(cinemaTitleKey(a.title)) ?? Infinity) -
+      (positions.get(cinemaTitleKey(b.title)) ?? Infinity));
+
+    const movies = new Map();
+    for (let start = 0; start < Math.min(scheduled.length, 36) && movies.size < 10; start += 6) {
+      const batch = await Promise.allSettled(scheduled.slice(start, start + 6).map(identifyCinemaMovie));
+      for (const result of batch) {
+        const movie = result.status === "fulfilled" && result.value;
+        if (movie && !movies.has(movie.id)) movies.set(movie.id, movie);
+      }
+    }
+    if (scheduled.length && !movies.size) throw new Error("No se pudieron identificar las películas");
+    const results = [...movies.values()].slice(0, 10);
+    const ttl = results.length === 10 ? CINEMA_CACHE_SECONDS : 300;
+    const response = json({ date, results }, 200, "public, max-age=0, s-maxage=" + ttl);
+    if (cache && context?.waitUntil) context.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+    return response;
+  } catch {
+    return json({ error: "No se pudo actualizar la cartelera." }, 502);
+  }
+}
+
 export default {
   async fetch(request, env, context) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/cinema-now") return cinemaNow(request, url, context);
     if (url.pathname === "/api/platform-trending") return platformTrending(request, url, env, context);
     if (!env.TMDB_READ_TOKEN && (url.pathname === IMDB_PATH || url.pathname.startsWith(IMDB_PATH + "/"))) {
       return episodeRatings(request, url, env, context);
